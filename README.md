@@ -138,8 +138,9 @@ Below is a video with the January 2020 operations, where a **profit of R$ 2,435*
 
 ## Before You Run It
 
-This is a **long-only-in-the-sense-of-directional** discretionary-strategy harness, not a
-money-printing machine. Read this before attaching it to a funded account.
+LadinoBot is a rule-based, fully-automated Expert Advisor. It is **not** a money-printing
+machine: no parameter set in this repository is validated, and none is a recommendation. Read
+this before attaching it to a funded account.
 
 - **Test on demo first.** Run the strategy tester, then a demo account, before any real money.
   No parameter set in this repository is a recommendation.
