@@ -54,8 +54,22 @@ Below is a video with the January 2020 operations, where a **profit of R$ 2,435*
 
 - **Brokerage value** - Value of the brokerage fee. How to account depends on the option **Asset Type**;
 - ***Daily Max Gain** - Maximum daily financial gain. When the limit is reached, the system closes for new trades;
-- **Daily Max Loss** - Maximum daily financial loss. When the limit is reached, the system closes for new trades;
+- **Daily Max Loss** - Maximum daily financial loss, entered as a **negative** number (default `-30`).
+  Checked against the day's realised result **plus** the P&L of open positions, so a losing trade
+  counts before it is closed. When the limit is reached the EA logs once, stops opening new
+  trades for the rest of the day, and resets at the next session. A value of `0` or positive
+  means *no limit*;
 - ***Operation Max Gain** - When the financial limit is reached, the transaction is completed;
+- **Max spread** (default `0` = off) - Reject an entry when the spread, in points, exceeds
+  this value. Cheap insurance on WIN, whose tick is 5 points (R$1.00 per contract) and whose
+  spread widens around the open.
+
+### Identity
+
+- **Magic Number** (default `20260101`) - Identifies this EA instance on the account. Orders are
+  stamped with it, the EA only books deals that carry it, only cancels its own pending orders,
+  and refuses to modify positions it does not own. **Give every chart/instance a different
+  value.** Leaving it at `0` restores the old permissive behaviour (not recommended).
 
 ### T1 Chart (main chart)
 
@@ -144,21 +158,62 @@ this before attaching it to a funded account.
 
 - **Test on demo first.** Run the strategy tester, then a demo account, before any real money.
   No parameter set in this repository is a recommendation.
-- **Do not run two copies on the same symbol.** LadinoBot identifies its position with
-  `PositionSelect(_Symbol)` and sends orders without a magic number, so a second instance on the
-  same instrument cannot tell its own position from the first one's. Use separate symbols, or
-  wait for magic-number support before running a portfolio.
+- **Give every instance its own `MagicNumber`.** As of this release the EA stamps its magic on
+  every order, ignores deals that are not its own, and only cancels or modifies its own work.
+  Set a distinct value per chart. This is what makes running more than one instance safe; leaving
+  the input at `0` re-enables the old account-wide behaviour, which is not recommended.
 - **`BreakEven = 0` disables break-even.** The break-even block only arms when the input is
   greater than zero. `BreakEven` is the trigger distance; `BreakEvenValor` is the offset placed
   above/below entry; `BreakEvenVolume` must also be positive for stop orders to be scheduled.
 - **`InicialVolume` / `MaximoVolume` are in contracts, not lots.** For B3 mini contracts
   (WIN/WDO) 1 contract is the usual retail unit.
 - **`ValorPonto`, `ValorCorretagem` and `GanhoMaximo`/`PerdaMaxima` are broker- and
-  contract-specific.** The defaults target the Brazilian mini-index and will misreport
-  profit/loss if you point them at another market.
-- **Every input that decides money is a number you supplied.** The bot does not size positions
-  from account equity, and it has no built-in daily-loss circuit breaker beyond the
-  `PerdaMaxima` comparison.
+  contract-specific.** The defaults target the Brazilian mini-index (WIN: R$0.20 per point,
+  20% of the full contract). They will misreport profit/loss if you point them at another market.
+- **`ValorPonto` and `Asset type` are now actually applied.** Before this release they were
+  silently ignored: the EA always computed P&L at R$0.20 on an index contract, whatever you
+  chose. If you had tuned parameters around that, your results were measured against the
+  defaults, and A/B results from earlier versions are not comparable.
+- **The daily loss cap is real, but it is not a guarantee.** It is enforced at entry, using the
+  configured `ValorPonto` and the EA's own view of open P&L. It cannot stop a gap, a broker
+  rejection, or a loss larger than the stop. It reduces the most common failure mode — a bad day
+  running past its limit — it does not remove it.
+- **Position size is still fixed.** The bot does not size from account equity; `InicialVolume`
+  is contracts, and `Daily Max Loss` caps the *trade's* risk against the stop distance but not
+  your account's real leverage.
+
+### Trade journal
+
+Every realisation is appended to `MQL5/Files/LadinoBot_<symbol>_<magic>.csv` — `;`-separated,
+one row per close (a position scaled out across objectives produces one row per objective):
+
+```
+data;simbolo;magic;direcao;contratos;entrada;saida;pontos;bruto;custos;liquido;resultado
+2026.12.02 11:04:31;WINZ26;20260101;SELL;2;125430;125380;50;20.00;-0.32;19.68;GANHO
+```
+
+It is written for the monthly DARF reconciliation, not for marketing. `custos` is negative
+(brokerage is a cost); `liquido` is `bruto + custos` and is the figure to carry into your
+monthly apuração. **This is a convenience record, not tax advice** — verify against your
+broker's notas de corretagem before filing.
+
+### Before you trade someone else's money
+
+- **The base rate is against you.** A CVM-record study of 19,646 Brazilians who began day trading
+  mini-Ibovespa futures found that of the 1,551 who persisted past 300 sessions, **97% lost money
+  after fees** and 1.1% out-earned the minimum wage. A 2025 survey of ~34,000 B3 day traders found
+  **72% lost money** over twelve months. No parameter set in this repository is evidence against
+  those numbers.
+- **Prop firms:** many restrict or prohibit Expert Advisors, and rules differ by firm. The figure
+  "80% of firms ban EAs" circulates widely but is single-source and unverified. **Check your
+  firm's terms before attaching this EA to a funded account.**
+- **Brazilian tax:** day-trade gains are taxed at **20%**, payable monthly by DARF (code 6015)
+  by the last business day of the following month. Late payment accrues roughly 0.33 per day.
+  There is no annual exemption for day trading or futures. The EA now writes a CSV journal (below)
+  to make that filing tractable, but it is a convenience record, not tax advice.
+
+The full reasoning, with sources, is in [`docs/MARKET-2026.md`](docs/MARKET-2026.md); the code
+audit and prioritised backlog are in [`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## Strategy, in one paragraph
 
