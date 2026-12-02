@@ -16,70 +16,70 @@
 
 LadinoBot _ladinoBot;
 
-ENUM_HORARIO      HorarioEntrada = HORARIO_1000;                  // Start Time
-ENUM_HORARIO      HorarioFechamento = HORARIO_1600;               // Closing Time
-ENUM_HORARIO      HorarioSaida = HORARIO_1630;                    // Exit Time
-ENUM_OPERACAO     TipoOperacao = COMPRAR_VENDER;                  // Operation type
-ENUM_ATIVO        TipoAtivo = ATIVO_INDICE;                       // Asset type
-ENUM_RISCO        GestaoRisco = RISCO_PROGRESSIVO;                // Risk management
-ENUM_ENTRADA      CondicaoEntrada = HILO_CRUZ_MM_T1_TICK;         // Input condition
-double            ValorCorretagem = 0.16;                         // Brokerage value
-double            ValorPonto = 0.2;                               // Value per point
+input ENUM_HORARIO      HorarioEntrada = HORARIO_1000;                  // Start Time
+input ENUM_HORARIO      HorarioFechamento = HORARIO_1600;               // Closing Time
+input ENUM_HORARIO      HorarioSaida = HORARIO_1630;                    // Exit Time
+input ENUM_OPERACAO     TipoOperacao = COMPRAR_VENDER;                  // Operation type
+input ENUM_ATIVO        TipoAtivo = ATIVO_INDICE;                       // Asset type
+input ENUM_RISCO        GestaoRisco = RISCO_PROGRESSIVO;                // Risk management
+input ENUM_ENTRADA      CondicaoEntrada = HILO_CRUZ_MM_T1_TICK;         // Input condition
+input double            ValorCorretagem = 0.16;                         // Brokerage value
+input double            ValorPonto = 0.2;                               // Value per point
 
-bool              T1LinhaTendencia = true;                        // T1 Use Trendline
-bool              T1SRTendencia = true;                           // T1 Support and Resistance
-int               T1HiloPeriodo = 13;                             // T1 HiLo Periods
-bool              T1HiloTendencia = true;                         // T1 HiLo set Trend
-int               T1MM = 9;                                       // T1 Moving average
+input bool              T1LinhaTendencia = true;                        // T1 Use Trendline
+input bool              T1SRTendencia = true;                           // T1 Support and Resistance
+input int               T1HiloPeriodo = 13;                             // T1 HiLo Periods
+input bool              T1HiloTendencia = true;                         // T1 HiLo set Trend
+input int               T1MM = 9;                                       // T1 Moving average
 
-bool              T2GraficoExtra = false;                         // T2 Graph Extra
-ENUM_TIMEFRAMES   T2TempoGrafico = PERIOD_M20;                    // T2 Graph Time
-int               T2HiloPeriodo = 13;                             // T2 HiLo Periods
-bool              T2HiloTendencia = false;                        // T2 HiLo set Trend
-bool              T2SRTendencia = false;                          // T2 Support and Resistance
-int               T2MM = 9;                                       // T2 Moving average
+input bool              T2GraficoExtra = false;                         // T2 Graph Extra
+input ENUM_TIMEFRAMES   T2TempoGrafico = PERIOD_M20;                    // T2 Graph Time
+input int               T2HiloPeriodo = 13;                             // T2 HiLo Periods
+input bool              T2HiloTendencia = false;                        // T2 HiLo set Trend
+input bool              T2SRTendencia = false;                          // T2 Support and Resistance
+input int               T2MM = 9;                                       // T2 Moving average
 
-bool              T3GraficoExtra = false;                         // T3 Graph Extra
-ENUM_TIMEFRAMES   T3TempoGrafico = PERIOD_H2;                     // T3 Graph Time
-bool              T3HiloAtivo = false;                            // T3 HiLo Active
-int               T3HiloPeriodo = 5;                              // T3 HiLo Periods
-bool              T3HiloTendencia = true;                         // T3 HiLo set Trend
-bool              T3SRTendencia = false;                          // T3 Support and Resistance
-int               T3MM = 9;                                       // T3 Moving average
+input bool              T3GraficoExtra = false;                         // T3 Graph Extra
+input ENUM_TIMEFRAMES   T3TempoGrafico = PERIOD_H2;                     // T3 Graph Time
+input bool              T3HiloAtivo = false;                            // T3 HiLo Active
+input int               T3HiloPeriodo = 5;                              // T3 HiLo Periods
+input bool              T3HiloTendencia = true;                         // T3 HiLo set Trend
+input bool              T3SRTendencia = false;                          // T3 Support and Resistance
+input int               T3MM = 9;                                       // T3 Moving average
 
-double            StopLossMin = 30;                               // Stop Min Loss
-double            StopLossMax = 50;                               // Stop Max Loss
-double            StopExtra = 10;                                 // Stop Extra
-ENUM_STOP         StopInicial = STOP_FIXO;                        // Stop Initial
-double            StopFixo = 20;                                  // Stop fixed value
-bool              ForcarOperacao = true;                          // Force operation
-bool              ForcarEntrada = true;                           // Force entry
+input double            StopLossMin = 30;                               // Stop Min Loss
+input double            StopLossMax = 50;                               // Stop Max Loss
+input double            StopExtra = 10;                                 // Stop Extra
+input ENUM_STOP         StopInicial = STOP_FIXO;                        // Stop Initial
+input double            StopFixo = 20;                                  // Stop fixed value
+input bool              ForcarOperacao = true;                          // Force operation
+input bool              ForcarEntrada = true;                           // Force entry
 
-double            LTExtra = 10;                                   // Trendline Extra
-int               GanhoMaximo = 1000;                             // Daily Max Gain
-int               PerdaMaxima = -30;                              // Daily Max Loss
-double            GanhoMaximoPosicao = 400;                       // Operation Max Gain
-bool              AumentoAtivo = true;                            // Run Position Increase
-double            AumentoStopExtra = 20;                          // Run Position Stop Extra
-int               AumentoMinimo = 80;                             // Run Position Increase Minimal
-int               BreakEven = 100;                                 // Break Even Position
-int               BreakEvenValor = 0;                            // Break Even Value
-int               BreakEvenVolume = 1;                            // Break Even Volume
-int               InicialVolume = 2;                              // Initial Volume
-int               MaximoVolume = 2;                               // Max Volume
+input double            LTExtra = 10;                                   // Trendline Extra
+input int               GanhoMaximo = 1000;                             // Daily Max Gain
+input int               PerdaMaxima = -30;                              // Daily Max Loss
+input double            GanhoMaximoPosicao = 400;                       // Operation Max Gain
+input bool              AumentoAtivo = true;                            // Run Position Increase
+input double            AumentoStopExtra = 20;                          // Run Position Stop Extra
+input int               AumentoMinimo = 80;                             // Run Position Increase Minimal
+input int               BreakEven = 100;                                 // Break Even Position
+input int               BreakEvenValor = 0;                            // Break Even Value
+input int               BreakEvenVolume = 1;                            // Break Even Volume
+input int               InicialVolume = 2;                              // Initial Volume
+input int               MaximoVolume = 2;                               // Max Volume
 
-ENUM_OBJETIVO     ObjetivoCondicao1 = OBJETIVO_FIXO;              // Goal 1 Condition
-int               ObjetivoVolume1 = 1;                            // Goal 1 Volume
-int               ObjetivoPosicao1 = 40;                          // Goal 1 Position
-ENUM_STOP         ObjetivoStop1 = STOP_FIXO;                      // Goal 1 Stop
-ENUM_OBJETIVO     ObjetivoCondicao2 = OBJETIVO_NENHUM;            // Goal 2 Condition
-int               ObjetivoVolume2 = 1;                            // Goal 2 Volume
-int               ObjetivoPosicao2 = 0;                           // Goal 2 Position
-ENUM_STOP         ObjetivoStop2 = STOP_T1_HILO;                   // Goal 2 Stop
-ENUM_OBJETIVO     ObjetivoCondicao3 = OBJETIVO_FIXO;              // Goal 3 Condition
-int               ObjetivoVolume3 = 0;                            // Goal 3 Volume
-int               ObjetivoPosicao3 = 0;                           // Goal 3 Position
-ENUM_STOP         ObjetivoStop3 = STOP_T2_VELA_ATENRIOR;          // Goal 3 Stop
+input ENUM_OBJETIVO     ObjetivoCondicao1 = OBJETIVO_FIXO;              // Goal 1 Condition
+input int               ObjetivoVolume1 = 1;                            // Goal 1 Volume
+input int               ObjetivoPosicao1 = 40;                          // Goal 1 Position
+input ENUM_STOP         ObjetivoStop1 = STOP_FIXO;                      // Goal 1 Stop
+input ENUM_OBJETIVO     ObjetivoCondicao2 = OBJETIVO_NENHUM;            // Goal 2 Condition
+input int               ObjetivoVolume2 = 1;                            // Goal 2 Volume
+input int               ObjetivoPosicao2 = 0;                           // Goal 2 Position
+input ENUM_STOP         ObjetivoStop2 = STOP_T1_HILO;                   // Goal 2 Stop
+input ENUM_OBJETIVO     ObjetivoCondicao3 = OBJETIVO_FIXO;              // Goal 3 Condition
+input int               ObjetivoVolume3 = 0;                            // Goal 3 Volume
+input int               ObjetivoPosicao3 = 0;                           // Goal 3 Position
+input ENUM_STOP         ObjetivoStop3 = STOP_T2_VELA_ATENRIOR;          // Goal 3 Stop
 
 void inicializarParametro() {
 

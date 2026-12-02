@@ -39,9 +39,16 @@ void LadinoBot::aoAbrirPosicao() {
 }
 
 void LadinoBot::aoFecharPosicao(double saldo) {
+   // F1: the position is closed, so the operation state must return to
+   // SITUACAO_FECHADA. It previously returned to SITUACAO_ABERTA, which made
+   // the bot believe a live position still existed after every stop-out.
    _negociacaoAtual = INDEFINIDA;
    atualizarNegociacaoAtual();
-   _operacaoAtual = SITUACAO_ABERTA;
+   _operacaoAtual = SITUACAO_FECHADA;
+
+   // A fresh trade must be allowed to arm its break-even/target monitoring
+   // even if it re-enters in the same direction as the closed trade.
+   _ultimoStopMax = 0;
 }
 
 void LadinoBot::aoAtingirGanhoMax() {
