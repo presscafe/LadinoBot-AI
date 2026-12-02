@@ -60,6 +60,9 @@ Below is a video with the January 2020 operations, where a **profit of R$ 2,435*
   trades for the rest of the day, and resets at the next session. A value of `0` or positive
   means *no limit*;
 - ***Operation Max Gain** - When the financial limit is reached, the transaction is completed;
+- **Max spread** (default `0` = off) - Reject an entry when the spread, in points, exceeds
+  this value. Cheap insurance on WIN, whose tick is 5 points (R$1.00 per contract) and whose
+  spread widens around the open.
 
 ### Identity
 

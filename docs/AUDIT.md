@@ -183,6 +183,23 @@ matching symbol and magic before cancelling; `alterarOrdem()` refusing a positio
 carry our magic. Magic `0` keeps the old permissive read behaviour, so a user who leaves the
 input at zero is not broken.
 
+### A4 — No spread guard on entry
+
+**File:** `LTrade.mqh` — `validarFinanceiro()`
+**Severity:** medium — cost, not correctness.
+
+`StopLossMin`/`StopLossMax` are fixed **point** distances that assume a normal
+spread. On WIN the tick is 5 points (R$1.00 per contract), and the spread widens
+materially around the open and on news prints. A 30–50 point stop taken with an
+abnormally wide spread has a different cost, and a different breakeven, than the
+one the parameters describe.
+
+**Fix:** a `MaxSpread` input in points, checked in `validarFinanceiro()` — the
+single funnel both `inicializarCompra()` and `inicializarVenda()` pass through.
+Refusals log once per episode rather than once per tick, and the flag resets when
+the spread returns to normal. `MaxSpread = 0` disables the check, so existing
+configurations are unaffected.
+
 ---
 
 ## 2c. Reviewed and *not* defects
@@ -284,7 +301,7 @@ are the differentiators the market actually rewards.
 | ~~**A1**~~ | ~~**Magic number + position ownership filter.**~~ **DONE (round 2).** `MagicNumber` input; magic stamped on all 9 send paths; deals and pending orders filtered by symbol+magic; `alterarOrdem` refuses foreign positions. | L1 | Turned out to include account-wide order cancellation — worse than the original entry described. See §2b. |
 | ~~**A2**~~ | ~~**Remove the parallel state in `LadinoBase`.**~~ **DONE for `_TipoAtivo`/`_ValorPonto` (round 2).** **Still open:** the `_breakEven*` half — `getBreakEven*` remain split across two classes. | L2 | The completed half was an active bug, not a latent one. `_breakEven*` needs the same treatment but has call sites in `LadinoCore`, so it was deliberately left out of this round's patch. |
 | ~~**A3**~~ | ~~**Daily-loss circuit breaker on equity.**~~ **DONE (round 2).** `limitePerdaDiariaAtingido()` values realised cash + open P&L, halts entry, logs once. `maxLote()` now sizes from the loss cap. | L4 | The original entry understated it: the cap was never read *at all*, and the gain target was being used as capital. See §2b and `MARKET-2026.md` §2. |
-| **A4** | **Spread / max-slippage guard before entry.** Reject an entry when spread exceeds a configurable ceiling. | L5 | Cheap; prevents the worst fills. **Next in the queue.** |
+| ~~**A4**~~ | ~~**Spread / max-slippage guard before entry.**~~ **DONE (round 2).** `MaxSpread` input (points, `0` = off); `spreadAceitavel()` gates `validarFinanceiro()`, so both entry paths are covered; refusal logged once per episode and reset when the spread normalises. | L5 | Placed in `validarFinanceiro()` rather than at the call sites, because it has exactly two callers and both are entries. |
 
 ### P1 — verifiability and trust (the actual differentiator)
 
