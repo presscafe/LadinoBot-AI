@@ -58,6 +58,7 @@ input bool              ForcarEntrada = true;                           // Force
 input double            LTExtra = 10;                                   // Trendline Extra
 input int               GanhoMaximo = 1000;                             // Daily Max Gain
 input int               PerdaMaxima = -30;                              // Daily Max Loss
+input long              MagicNumber = 20260101;                         // Magic Number (unique per chart)
 input double            GanhoMaximoPosicao = 400;                       // Operation Max Gain
 input bool              AumentoAtivo = true;                            // Run Position Increase
 input double            AumentoStopExtra = 20;                          // Run Position Stop Extra
@@ -125,6 +126,7 @@ void inicializarParametro() {
    _ladinoBot.setLTExtra(LTExtra);
    _ladinoBot.setGanhoMaximo(GanhoMaximo);
    _ladinoBot.setPerdaMaxima(PerdaMaxima);
+   _ladinoBot.setMagic((ulong)MagicNumber);   // A1
    _ladinoBot.setGanhoMaximoPosicao(GanhoMaximoPosicao);
    _ladinoBot.setAumentoAtivo(AumentoAtivo);
    _ladinoBot.setAumentoStopExtra(AumentoStopExtra);
