@@ -136,8 +136,48 @@ Below is a video with the January 2020 operations, where a **profit of R$ 2,435*
 - **Objective 3 Position** - Fixed value to achieve objective 3. <Strong>Objective 3 Condition</Strong> must be marked as **Fixed**;
 - **Objective 3 Stop** - This is the Stop Loss model used from the moment you reach target 3. See more details in the fields **Initial stop**;
 
+## Before You Run It
+
+LadinoBot is a rule-based, fully-automated Expert Advisor. It is **not** a money-printing
+machine: no parameter set in this repository is validated, and none is a recommendation. Read
+this before attaching it to a funded account.
+
+- **Test on demo first.** Run the strategy tester, then a demo account, before any real money.
+  No parameter set in this repository is a recommendation.
+- **Do not run two copies on the same symbol.** LadinoBot identifies its position with
+  `PositionSelect(_Symbol)` and sends orders without a magic number, so a second instance on the
+  same instrument cannot tell its own position from the first one's. Use separate symbols, or
+  wait for magic-number support before running a portfolio.
+- **`BreakEven = 0` disables break-even.** The break-even block only arms when the input is
+  greater than zero. `BreakEven` is the trigger distance; `BreakEvenValor` is the offset placed
+  above/below entry; `BreakEvenVolume` must also be positive for stop orders to be scheduled.
+- **`InicialVolume` / `MaximoVolume` are in contracts, not lots.** For B3 mini contracts
+  (WIN/WDO) 1 contract is the usual retail unit.
+- **`ValorPonto`, `ValorCorretagem` and `GanhoMaximo`/`PerdaMaxima` are broker- and
+  contract-specific.** The defaults target the Brazilian mini-index and will misreport
+  profit/loss if you point them at another market.
+- **Every input that decides money is a number you supplied.** The bot does not size positions
+  from account equity, and it has no built-in daily-loss circuit breaker beyond the
+  `PerdaMaxima` comparison.
+
+## Strategy, in one paragraph
+
+LadinoBot combines the **HiLo Activator** (a `gann_hi_lo_activator_ssl`-style indicator supplied
+in `Indicators/`) with a moving average, on up to three chart timescales (T1 main, T2/T3
+secondary and tertiary). A trade is proposed when HiLo flips trend and price crosses the moving
+average, optionally filtered by trendlines, support/resistance and candlestick patterns. A
+resulting stop is computed from the chosen `Stop Initial` model, and the position is managed
+through break-even and up to three fixed objectives that can scale out or add volume.
+
 ## Histórico de lançamentos
 
+* 1.03 (unreleased)
+    * Fixed: closing a position returned the operation state to `SITUACAO_ABERTA`
+      ("open") instead of `SITUACAO_FECHADA`, so break-even and the objective ladder
+      could act on a trade that had already been closed. See `docs/AUDIT.md`.
+    * Fixed: `Experts/LadinoBotTest.mq5` declared its parameters without `input`, so it
+      could not be configured or optimised in the Strategy Tester.
+    * Added: `docs/AUDIT.md` (audit + roadmap) and `tools/patch_audit_fixes.py`.
 * 1.02
     * Initial configuration revised and working
 * 1.01
