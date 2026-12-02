@@ -182,6 +182,21 @@ this before attaching it to a funded account.
   is contracts, and `Daily Max Loss` caps the *trade's* risk against the stop distance but not
   your account's real leverage.
 
+### Trade journal
+
+Every realisation is appended to `MQL5/Files/LadinoBot_<symbol>_<magic>.csv` — `;`-separated,
+one row per close (a position scaled out across objectives produces one row per objective):
+
+```
+data;simbolo;magic;direcao;contratos;entrada;saida;pontos;bruto;custos;liquido;resultado
+2026.12.02 11:04:31;WINZ26;20260101;SELL;2;125430;125380;50;20.00;-0.32;19.68;GANHO
+```
+
+It is written for the monthly DARF reconciliation, not for marketing. `custos` is negative
+(brokerage is a cost); `liquido` is `bruto + custos` and is the figure to carry into your
+monthly apuração. **This is a convenience record, not tax advice** — verify against your
+broker's notas de corretagem before filing.
+
 ### Before you trade someone else's money
 
 - **The base rate is against you.** A CVM-record study of 19,646 Brazilians who began day trading
@@ -194,8 +209,8 @@ this before attaching it to a funded account.
   firm's terms before attaching this EA to a funded account.**
 - **Brazilian tax:** day-trade gains are taxed at **20%**, payable monthly by DARF (code 6015)
   by the last business day of the following month. Late payment accrues roughly 0.33 per day.
-  There is no annual exemption for day trading or futures. Keep your own records — this EA does
-  not yet write a tax-ready journal (see below).
+  There is no annual exemption for day trading or futures. The EA now writes a CSV journal (below)
+  to make that filing tractable, but it is a convenience record, not tax advice.
 
 The full reasoning, with sources, is in [`docs/MARKET-2026.md`](docs/MARKET-2026.md); the code
 audit and prioritised backlog are in [`docs/AUDIT.md`](docs/AUDIT.md).
