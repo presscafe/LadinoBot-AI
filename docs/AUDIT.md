@@ -203,6 +203,79 @@ configurations are unaffected.
 ---
 
 ## 2c. Reviewed and *not* defects
+---
+
+## 2d. Round-3 defects (fixed)
+
+Round 3 added a static checker (`tools/verify.py`) and pointed it at the tree. It found two
+defects immediately, one of which was **more severe than the audit had recorded**.
+
+### A2b — Break-even was never scheduled at all
+
+**File:** `LadinoCore.mqh`, `LTrade.mqh`
+**Severity:** critical — the feature was dead.
+
+The same defect class as A2, in a place the audit had explicitly deferred as a refactor:
+
+```mql5
+// LadinoCore.mqh -- what the EA configures
+int _BreakEven;
+void LadinoCore::setBreakEven(int value) { _BreakEven = value; }
+
+// LTrade.mqh -- what the arming logic reads
+double _breakEven;
+if (_breakEvenVolume > 0 && _breakEven > 0 && vtotal > 0) { ... }
+```
+
+`setBreakEven()` wrote `LadinoCore::_BreakEven`. The break-even block in `LTrade::abrirPosicao()`
+read `LTrade::_breakEven`, which was private and only ever written by its own setter — which
+nothing called. It stayed at 0, so the guard `_breakEven > 0` never passed and **no break-even
+order was ever scheduled.**
+
+Round 2 recorded this as "the `_breakEven` half of A2, deliberately deferred because it has call
+sites in `LadinoCore`", expecting a refactor. It was an active bug of the same severity as A2,
+and the deferral was a misjudgement: the audit treated a *known split* as a *design limitation*
+when the split was the defect.
+
+**Fix:** the members moved to `LTrade`'s `protected` section, `LadinoCore`'s shadow removed, and
+its accessors repointed at the inherited members. A follow-on orphan
+(`_BreakEvenVolume = 0;` in `LadinoCore`'s initialiser referring to the deleted member) was
+caught by the same pass and would otherwise have been a compile error.
+
+### S1b — `SYMBOL_VOLUME_STEP` can be zero
+
+**File:** `LadinoBase.mqh` — `ativar()`
+**Severity:** medium.
+
+`MathMod(_volumeAtual, volPasso)` with `volPasso` from `SYMBOL_VOLUME_STEP`, which returns 0
+before the symbol is synchronised — the same failure mode as S1. The traded size would have been
+corrupted. Guarded to 1.
+
+### S1-S4 — division by zero and a hidden constant
+
+| ID | Where | Effect |
+|----|-------|--------|
+| S1 | 16 money-path sites | `MathMod(preco, tickMinimo)` with `tickMinimo == 0` produces a garbage price |
+| S2 | `maxLote()` | divides by `sl * _valorPonto`, both user inputs; zero meant an infinite lot size |
+| S3 | `executarAumento()` | divides by an unvalidated stop distance **on a live position** |
+| S4 | progressive risk | invented a hardcoded 100-point take profit, overriding the user's objectives |
+
+All four now fail closed. S4 became the `ProgressivoAlvo` input, defaulting to 100 so existing
+behaviour is unchanged.
+
+---
+
+## 2e. What round 3 added
+
+| Item | Detail |
+|------|--------|
+| **B3 (partial)** | `tools/verify.py` — 7 static checks, dependency-free — plus `.github/workflows/verify.yml` running it on every push and PR. The compile half is still open. |
+| **C1** | ATR-scaled stops (`AtrPeriodo`, `AtrMultiplicador`), computed from price history rather than an indicator handle so there is no handle to leak and no dependency on a custom indicator being installed. |
+| **C2** | Volatility regime gate (`FiltroVolatilidade`) on both entry paths. Returns *true* when history is unavailable, so a fresh chart cannot make the EA silently inert. |
+| **C3** | `RiscoPorTrade` — `allowed = min(configured, equity-risk, remaining daily budget)`. The third term is the point: without it, A3 caps a single trade at the whole daily limit, which is a blast radius rather than a budget. |
+
+All three strategy items default to **off**, so no existing configuration changes behaviour.
+
 
 
 ## 3. Design limits (not bugs — backlog, see §5)
@@ -212,12 +285,12 @@ These are not defects; they are structural choices that the 2026 market now pena
 | # | Limit | Where | Impact |
 |---|-------|-------|--------|
 | ~~L1~~ | ~~**No magic number.**~~ **Fixed in round 2 as A1.** Orders now carry a `MagicNumber`; deals and pending orders are filtered by symbol and magic. | `LTrade.mqh` (all send paths) | Was worse than recorded: `cancelarOrdemPendente()` cancelled every pending order on the *account*, and `aoNegociar()` booked every deal on the symbol. See §2b. |
-| ~~L2~~ | ~~**Parallel state in `LadinoBase`.**~~ **Fixed for `_TipoAtivo`/`_ValorPonto` in round 2 as A2.** The `_BreakEven` half is still open (see A2 in §5). | `LadinoBase.mqh:27,30` vs `LTrade.mqh:32,34,15` | This was not a latent risk — it was an active bug. Configuration landed on `LadinoBase`'s copies while all P&L maths read `LTrade`'s, which stayed at `0.2` / `ATIVO_INDICE`. Every computed result was wrong whenever the user changed those inputs. See §2b. |
-| L3 | **Risk management is a rename input.** `ENUM_RISCO` has `RISCO_NORMAL` and `RISCO_PROGRESSIVO`; both are read in `TradeIn`, but there is no per-trade risk budget and no equity-based sizing. | `Utils.mqh:153`, `TradeIn.mqh:351-376` | Position size comes from `InicialVolume` alone. Nothing caps loss at a % of account. |
+| ~~L2~~ | ~~**Parallel state.**~~ **Fully closed in round 3 (A2 + A2b).** Both halves were active bugs, not latent risks. | `LadinoBase.mqh`, `LadinoCore.mqh` | The `_BreakEven` half turned out to be **worse than the audit assumed**: `setBreakEven()` wrote `LadinoCore::_BreakEven` while the arming code read `LTrade::_breakEven`, which stayed 0 — so break-even orders were never scheduled at all. See §2d. |
+| ~~L3~~ | ~~**Risk management is a rename input.**~~ **Closed in round 3 (C3).** `RiscoPorTrade` sizes from equity and, crucially, from the *remaining* daily budget. | `LTrade::maxLote` | Was worse than "no budget": `executarAumento()` divided by an unvalidated stop distance, so a zero stop meant a division by zero on a live position (S3). |
 | ~~L4~~ | ~~**Daily cap is not an equity circuit breaker.**~~ **Fixed in round 2 as A3.** `limitePerdaDiariaAtingido()` gates entry on realised cash **plus** open P&L and halts for the day. | `LTrade.mqh` (`limitePerdaDiariaAtingido`, `validarFinanceiro`, `maxLote`) | Round 1 *understated* this. `_perdaMaxima` was not merely sampling the wrong figure — it was never read at all, and `maxLote()` sized from `|_ganhoMaximo|` as if the profit target were capital. See §2b. |
-| L5 | **Fixed stop distances in points only.** No ATR/volatility scaling and no spread/slippage guard. | `TradeIn` / `LTrade` | The same point offset is a different risk in different volatility regimes. |
-| L6 | **No trade-level journal.** Logs go to `LogPanel` (chart) only. Nothing is written to a file for post-hoc analysis. | `Views/LogPanel.mqh` | Cannot audit live behaviour, which is precisely the evidence buyers now ask for. |
-| L7 | **No verification harness.** No CI, no unit tests, no compiled-check step. | repo root | Regressions can only be caught by hand in MetaEditor. |
+| ~~L5~~ | ~~**Fixed stop distances in points only.**~~ **Closed in round 3 (A4 + C1 + C2).** `MaxSpread`, ATR-scaled stops, and a volatility regime gate. | `LTrade`, `LadinoCore` | All three default to off, so existing configurations are unaffected. |
+| ~~L6~~ | ~~**No trade-level journal.**~~ **Closed in round 2 (B1), extended in round 3.** CSV journal, one row per realisation, plus `resultadoRealizado()` reading deal history directly. | `LTrade` | Still open: `stop model` and `reason` columns, which live in `TradeIn` rather than where the realisation is computed. |
+| L7 | **Verification harness partly in place.** `tools/verify.py` (7 static checks) runs in GitHub Actions on every push and PR. | repo root, `.github/workflows` | **Still missing the important half:** a headless MetaEditor compile. Static checks cannot tell you the code compiles. |
 
 ---
 
@@ -309,7 +382,7 @@ are the differentiators the market actually rewards.
 |----|------|-------|-------|
 | ~~**B1**~~ | ~~**Trade journal to CSV.**~~ **DONE (round 2).** `MQL5/Files/LadinoBot_<symbol>_<magic>.csv`, `;`-separated, header on first write. One row **per realisation** (so a scaled-out position yields one taxable row per objective): date, symbol, magic, direction, contracts, entry, exit, points, gross, costs, net, GANHO/PERDA. | L6 | Was upgraded before implementation: this is the raw material for the monthly DARF filing (20% IR, DARF 6015, due the last business day of the following month, ~0.33%/day penalty). See `MARKET-2026.md` §4. **Still open:** the `stop model` and `reason` columns the original entry wanted — those live in `TradeIn`, not where the realisation is computed, so they need a separate hook. |
 | **B2** | **Publish a demo track record** with the journal as its source of truth. Report growth **and** max drawdown, and state the ratio. | L6, §4.2 | Directly answers the field's #1 trust objection [3][8]. |
-| **B3** | **`docs/` verification harness + CI**: a MetaEditor headless compile check (`.mq5` → `.ex5`) on push, plus the static checks used for this audit (`tools/`) as a lint pass. | L7 | Prevents exactly the two defects found here from recurring. |
+| **B3** | **Verification harness + CI.** **Partly done (round 3):** `tools/verify.py` (7 checks) runs in GitHub Actions on push and PR. **Still open:** headless MetaEditor compile (`.mq5` → `.ex5`), which needs a Windows runner and a MetaTrader install. | L7 | The static half found A2b, S1b and four division hazards on its first run. |
 | **B4** | **One-page "Verify this yourself"** in the README: how to reproduce a backtest (data source, period, spread/commission, deposit), and what a result does *not* prove. | §4.2 | Cheap credibility with an informed audience. |
 | **B5** | **Prop-firm compatibility note** in the README: some firms restrict or ban EAs; the widely-quoted "80% of firms" figure is single-source and unverified; users must check their own terms. | `MARKET-2026.md` §2 | Cheap honesty, prevents a user losing a funded account to a terms violation rather than to a trade. |
 
@@ -317,9 +390,9 @@ are the differentiators the market actually rewards.
 
 | ID | Item | Notes |
 |----|------|-------|
-| **C1** | **Adaptive stops** — ATR-scaled `StopLossMin`/`StopLossMax` and objective distances instead of fixed points. | L5. Removes the most common "it worked in 2023" failure mode. |
-| **C2** | **Regime gate** — a volatility/trend-regime filter that can stand the strategy down (not switch strategies). | [3] identifies regime-blindness as the field's core weakness; a *gate* is far safer than auto-switching and is testable. |
-| **C3** | **`ENUM_RISCO` made real** — per-trade risk as a % of equity, position size derived from stop distance and tick value. | L3. This is what `RISCO_PROGRESSIVO` promises but does not deliver. |
+| ~~**C1**~~ | ~~**Adaptive stops.**~~ **DONE (round 3).** `AtrPeriodo` + `AtrMultiplicador`, computed from price history rather than an indicator handle. Default off. | L5 | Objective distances are still fixed points; the stop is what matters most and is now scalable. |
+| ~~**C2**~~ | ~~**Regime gate.**~~ **DONE (round 3).** `FiltroVolatilidade` blocks entries when ATR exceeds N× its own average, on both entry paths. Default off. | L5 | A volatility gate only; a trend-regime gate is still open. |
+| ~~**C3**~~ | ~~**`ENUM_RISCO` made real.**~~ **DONE (round 3).** `RiscoPorTrade`: `allowed = min(configured, equity-risk, remaining daily budget)`. Default off. | L3 | Verified against nine adversarial sizing cases including zero stop, zero point value and an exhausted budget. |
 | **C4** | **Sample-out / walk-forward protocol** documented and scripted. | Prevents selecting parameters on peak historical return [8]. |
 
 ### Explicitly **not** planned

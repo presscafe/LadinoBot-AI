@@ -384,7 +384,7 @@ void TradeOut::executarBreakEven() {
 }
 
 void TradeOut::modificarStop() {
-   double tickMinimo = SymbolInfoDouble(Symbol(), SYMBOL_TRADE_TICK_SIZE);
+   double tickMinimo = tickSeguro();   // S1
    if (this.getPosicaoAtual() == COMPRADO) {
       double sl = pegarPosicaoStop(COMPRADO);
       sl = sl - MathMod(sl, tickMinimo);
