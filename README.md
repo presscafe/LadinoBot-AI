@@ -64,6 +64,28 @@ Below is a video with the January 2020 operations, where a **profit of R$ 2,435*
   this value. Cheap insurance on WIN, whose tick is 5 points (R$1.00 per contract) and whose
   spread widens around the open.
 
+### Risk controls added after the audit
+
+These are the controls the audit found missing. **All default to off**, so an existing
+configuration behaves exactly as before — but read this section, because off-by-default means
+the protections do not protect you unless you turn them on.
+
+- **Risk per trade** (`RiscoPorTrade`, default `0` = off) - Percent of **account equity** to risk
+  on one entry. When set, the position is sized from the stop distance, and the allowed size
+  becomes the smallest of: what you configured, what risks that percent, and what risks the
+  **remaining** daily-loss budget. That last term is the one that matters: without it, a single
+  trade can consume the whole day's allowance.
+- **Max spread** (`MaxSpread`, default `0` = off) - Points. Entries are refused when the spread
+  exceeds this. WIN ticks in 5 points (R$1.00/contract) and spreads widen around the open.
+- **ATR stop scaling** (`AtrPeriodo`, `AtrMultiplicador`, default `0` = off) - When `AtrPeriodo`
+  is set, stop distances scale with recent true range relative to a longer-run average, then are
+  still clamped to your `StopLossMin`/`StopLossMax`. Your bounds remain the authority.
+- **Volatility gate** (`FiltroVolatilidade`, default `0` = off) - Refuse entries when current ATR
+  exceeds N× its own average. A fixed point stop sized for a quiet session sits inside the noise
+  of a violent one; standing down then is cheaper than being stopped out.
+- **Progressive risk target** (`ProgressivoAlvo`, default `100` points) - The take-profit distance
+  used when `Risk management = Progressive`. This was previously a hardcoded 100.
+
 ### Identity
 
 - **Magic Number** (default `20260101`) - Identifies this EA instance on the account. Orders are
@@ -162,9 +184,11 @@ this before attaching it to a funded account.
   every order, ignores deals that are not its own, and only cancels or modifies its own work.
   Set a distinct value per chart. This is what makes running more than one instance safe; leaving
   the input at `0` re-enables the old account-wide behaviour, which is not recommended.
-- **`BreakEven = 0` disables break-even.** The break-even block only arms when the input is
-  greater than zero. `BreakEven` is the trigger distance; `BreakEvenValor` is the offset placed
-  above/below entry; `BreakEvenVolume` must also be positive for stop orders to be scheduled.
+- **`BreakEven = 0` disables break-even.** The block only arms when the input is greater than
+  zero. `BreakEven` is the trigger distance; `BreakEvenValor` is the offset placed above/below
+  entry; `BreakEvenVolume` must also be positive for stop orders to be scheduled.
+  ⚠️ **Before this release break-even silently never worked at all** — the setting wrote one
+  variable and the arming logic read another. If you tuned around it, re-test.
 - **`InicialVolume` / `MaximoVolume` are in contracts, not lots.** For B3 mini contracts
   (WIN/WDO) 1 contract is the usual retail unit.
 - **`ValorPonto`, `ValorCorretagem` and `GanhoMaximo`/`PerdaMaxima` are broker- and
@@ -214,6 +238,31 @@ broker's notas de corretagem before filing.
 
 The full reasoning, with sources, is in [`docs/MARKET-2026.md`](docs/MARKET-2026.md); the code
 audit and prioritised backlog are in [`docs/AUDIT.md`](docs/AUDIT.md).
+
+## Verify this yourself
+
+The repository ships the checks it uses. They need no dependencies and no MetaTrader install:
+
+```bash
+python3 tools/verify.py        # 7 static checks; exits non-zero on any finding
+```
+
+They run in CI on every push and pull request. What they check, and why each one exists:
+
+| Check | The defect it was written for |
+|---|---|
+| method resolution | a declared method with no body, or a body with no declaration |
+| member shadowing | a subclass redeclaring a base member — the A2/A2b defect, twice |
+| input wiring | an `input` that never reaches a setter — the A3 defect |
+| division safety | division by an unguarded variable — S1/S2/S3 |
+| message constants | a log string defined and never used |
+| order magic | an `OrderSend` without an identity stamp — the A1 defect |
+| file framing | a file mixing CRLF and LF |
+
+**What these checks do not prove:** they cannot tell you the code compiles, and they cannot tell
+you the strategy is profitable. Nobody can tell you the second one. The first requires MetaEditor,
+which is a Windows GUI tool and does not run in CI here. **A compile is the merge gate for every
+change to this repository.**
 
 ## Strategy, in one paragraph
 
