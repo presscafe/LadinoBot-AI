@@ -58,6 +58,9 @@ input bool              ForcarEntrada = true;                           // Force
 input double            LTExtra = 10;                                   // Trendline Extra
 input double            ProgressivoAlvo = 100;                          // Progressive risk target (points)
 input double            RiscoPorTrade = 0;                              // Risk per trade, % of equity (0 = off)
+input int               AtrPeriodo = 0;                                 // ATR period for stop scaling (0 = off)
+input double            AtrMultiplicador = 1.5;                         // ATR stop multiplier
+input double            FiltroVolatilidade = 0;                         // Block entries above Nx average ATR (0 = off)
 input int               GanhoMaximo = 1000;                             // Daily Max Gain
 input int               PerdaMaxima = -30;                              // Daily Max Loss
 input int               MaxSpread = 0;                                  // Max spread in points (0 = off)
@@ -129,6 +132,9 @@ void inicializarParametro() {
    _ladinoBot.setLTExtra(LTExtra);
    _ladinoBot.setProgressivoAlvo(ProgressivoAlvo);   // S4
    _ladinoBot.setRiscoPorTrade(RiscoPorTrade);       // C3
+   _ladinoBot.setAtrPeriodo(AtrPeriodo);             // C1
+   _ladinoBot.setAtrMultiplicador(AtrMultiplicador); // C1
+   _ladinoBot.setFiltroVolatilidade(FiltroVolatilidade); // C2
    _ladinoBot.setGanhoMaximo(GanhoMaximo);
    _ladinoBot.setPerdaMaxima(PerdaMaxima);
    _ladinoBot.setMagic((ulong)MagicNumber);   // A1
