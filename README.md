@@ -237,7 +237,8 @@ broker's notas de corretagem before filing.
   to make that filing tractable, but it is a convenience record, not tax advice.
 
 The full reasoning, with sources, is in [`docs/MARKET-2026.md`](docs/MARKET-2026.md); the code
-audit and prioritised backlog are in [`docs/AUDIT.md`](docs/AUDIT.md).
+audit and prioritised backlog are in [`docs/AUDIT.md`](docs/AUDIT.md); the standards this project
+holds itself to — including what it refuses to do — are in [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md).
 
 ## Verify this yourself
 
