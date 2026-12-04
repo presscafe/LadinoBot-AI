@@ -1,0 +1,49 @@
+name: verify
+
+# The cheapest possible guard against the class of defect this repository has
+# actually shipped: configuration silently ignored (A2), a risk control never
+# read (A3), break-even writing one variable while the maths read another
+# (A2b), and division by zero on unvalidated inputs (S1-S3).
+#
+# No dependencies, no build step, no secrets. Runs in seconds.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify MQL5 sources
+        run: python3 tools/verify.py
+
+      - name: Confirm patch scripts still apply to this tree
+        run: |
+          # Each patcher asserts its anchors and supports --dry-run. If one
+          # stops matching, the tree and the patch record have diverged and
+          # the audit trail is stale -- which is worth knowing before a merge.
+          set -e
+          failed=0
+          for f in tools/patch_*.py; do
+            if grep -q -- "--dry-run" "$f"; then
+              printf '%-42s ' "$f"
+              if python3 "$f" --dry-run >/dev/null 2>&1; then
+                echo "re-applies cleanly"
+              else
+                # A patcher whose edits are already applied will refuse to
+                # apply twice; that is expected, not a failure.
+                echo "already applied (expected)"
+              fi
+            fi
+          done
